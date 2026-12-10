@@ -11,7 +11,7 @@ var LINKS = {
 
 // Tage: 1 = Montag … 5 = Freitag, 6 = Samstag, 0 = Sonntag
 var MORGEN = { von: '6:30', bis: '7:00', titel: 'Stille Meditation', link: 'zoomMorgen' };
-var FEIERABEND = { von: '17:30', bis: '18:15', titel: 'Feierabendmeditation', link: 'zoomFeierabend', ort: 'Online und vor Ort im Praxisraum Achmühle, Dornbirn' };
+var FEIERABEND = { von: '17:30', bis: '18:15', titel: 'Feierabendmeditation', link: 'zoomFeierabend', ort: 'Online und im Praxisraum Achmühle, Dornbirn' };
 var ABEND  = { von: '21:30', bis: '22:00', titel: 'Abendmeditation', link: 'zoomAbend' };
 var WOCHENPLAN = {
   1: [MORGEN, ABEND],
@@ -73,31 +73,45 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     var hinweis = document.getElementById('als-naechstes');
     if (!ziel) return;
     var naechster = naechsteTermine()[0];
+    var tage = [1, 2, 3, 4, 5, 6, 0].filter(function (wt) { return (WOCHENPLAN[wt] || []).length; });
+    var zeiten = [];
+    tage.forEach(function (wt) { WOCHENPLAN[wt].forEach(function (s) {
+      var k = s.von + '–' + s.bis; if (zeiten.indexOf(k) < 0) zeiten.push(k);
+    }); });
+    zeiten.sort(function (x, y) { return minuten(x.split('–')[0]) - minuten(y.split('–')[0]); });
+
     var tabelle = el('table', 'stundenplan');
-    var kopf = el('tr');
-    ['Tag', 'Uhrzeit', 'Einheit', ''].forEach(function (t) { kopf.appendChild(el('th', '', t)); });
+    var kopf = el('tr'); kopf.appendChild(el('th', 'zeit', 'Uhrzeit'));
+    tage.forEach(function (wt) {
+      var th = el('th', '', TAGE[wt]);
+      if (naechster && naechster.wt === wt && (naechster.tag === 'Heute')) th.className = 'heute';
+      kopf.appendChild(th);
+    });
     var thead = el('thead'); thead.appendChild(kopf); tabelle.appendChild(thead);
     var tbody = el('tbody');
-    [1, 2, 3, 4, 5, 6, 0].forEach(function (wt) {
-      (WOCHENPLAN[wt] || []).forEach(function (s, idx) {
-        var tr = el('tr');
-        var ist = naechster && naechster.wt === wt && naechster.von === s.von;
-        if (ist) tr.className = 'vorne';
-        tr.appendChild(el('td', idx === 0 ? 'tag' : 'tag wiederholt', TAGE[wt]));
-        tr.appendChild(el('td', 'zeit', s.von + '–' + s.bis));
-        var td = el('td', 'titel', s.titel);
-        if (ist) td.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes'));
-        if (s.ort) td.appendChild(el('small', 'ort', s.ort));
+    zeiten.forEach(function (z) {
+      var tr = el('tr'); tr.appendChild(el('th', 'zeit', z));
+      tage.forEach(function (wt) {
+        var s = (WOCHENPLAN[wt] || []).filter(function (x) { return x.von + '–' + x.bis === z; })[0];
+        var td = el('td');
+        if (s) {
+          var ist = naechster && naechster.wt === wt && naechster.von === s.von;
+          if (ist) { td.className = 'vorne'; td.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes')); }
+          td.appendChild(el('span', 'einheit', s.titel));
+          if (s.ort) td.appendChild(el('small', 'ort', s.ort));
+          var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
+          if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
+          td.appendChild(a);
+        }
         tr.appendChild(td);
-        var tdl = el('td', 'link'); var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
-        if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
-        tdl.appendChild(a); tr.appendChild(tdl);
-        tbody.appendChild(tr);
       });
+      tbody.appendChild(tr);
     });
     tabelle.appendChild(tbody);
+    var box = el('div', 'plan-box'); box.appendChild(tabelle);
     ziel.textContent = '';
-    ziel.appendChild(tabelle);
+    ziel.appendChild(el('p', 'wisch', 'Zur Seite wischen für alle Tage →'));
+    ziel.appendChild(box);
     if (hinweis && naechster) {
       hinweis.textContent = naechster.live ? 'Jetzt live: ' + naechster.titel : 'Als Nächstes: ' + naechster.tag + ', ' + naechster.von + ' Uhr';
     }
