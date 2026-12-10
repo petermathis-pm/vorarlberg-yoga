@@ -95,3 +95,18 @@ footer nav{display:flex;gap:24px}
   .termin .tag,.termin .zeit{flex-basis:auto}
   .termin .tag{flex-direction:row;gap:10px;align-items:baseline}
 }
+
+/* Mediathek */
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+.filter button{font:inherit;font-size:14px;padding:8px 14px;border:1px solid var(--linie);background:var(--papier-2);color:var(--text);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--nacht);color:var(--papier);border-color:var(--nacht)}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.med{background:var(--papier-2);border:1px solid #DDD2C4;display:flex;flex-direction:column}
+.med img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#DDD2C4}
+.med .inhalt{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.med h3{font-size:22px;line-height:1.25}
+.med .info{font-size:13px;color:var(--text-2)}
+.med p{font-size:15px;color:var(--text-2)}
+.med details{font-size:14px;color:var(--text-2)}
+.med summary{cursor:pointer;color:var(--rost);font-weight:600}
+.med audio{width:100%;margin-top:auto}

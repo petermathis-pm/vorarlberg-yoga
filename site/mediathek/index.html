@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediathek – vorarlberg.yoga</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="kopf"><div class="wrap"><header class="leiste"><a class="marke" href="/">vorarlberg<span>●</span>yoga</a><nav aria-label="Hauptmenü"><a href="/#termine-abschnitt">Termine</a><a class="stark" href="/mediathek/">Mediathek</a></nav></header></div></div>
+<div class="horizont" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="wrap">
+<section class="erste">
+<p class="dach">Für Mitglieder</p>
+<h2>Mediathek</h2>
+<p class="leise" style="max-width:640px;margin-top:12px;font-size:17px">Angeleitete Meditationen, Atemübungen und Mantras zum Anhören, wann es dir passt. Kopfhörer auf, Augen zu.</p>
+<div class="filter" id="filter" aria-label="Nach Art filtern"></div>
+<div class="liste" id="liste"></div>
+</section>
+<footer><span>vorarlberg.yoga</span><nav><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a></nav></footer>
+</main>
+<script>
+(function(){
+  var ART={'Meditation':'Meditation','Breathing / Pranayama':'Atemübung','Chanting':'Mantra'};
+  function art(o){ if(/mantra/i.test(o.titel)) return 'Mantra'; return ART[o.art]||'Meditation'; }
+  function min(s){ return Math.round(s/60)+' Min.'; }
+  var liste=document.getElementById('liste'), filter=document.getElementById('filter'), daten=[], aktiv='Alle';
+  function el(t,c,x){var e=document.createElement(t); if(c)e.className=c; if(x!=null)e.textContent=x; return e;}
+  function zeigen(){
+    liste.textContent='';
+    daten.filter(function(o){return aktiv==='Alle'||art(o)===aktiv;}).forEach(function(o){
+      var k=el('article','med');
+      var img=el('img'); img.src=o.bild; img.alt=''; img.loading='lazy'; k.appendChild(img);
+      var i=el('div','inhalt');
+      i.appendChild(el('h3','',o.titel));
+      i.appendChild(el('span','info',art(o)+' · '+min(o.dauer_s)+(o.sprache==='en'?' · Englisch':'')));
+      i.appendChild(el('p','',o.kurz));
+      if(o.beschreibung && o.beschreibung!==o.kurz){ var d=el('details'); d.appendChild(el('summary','','Mehr lesen')); var p=el('p','',o.beschreibung); p.style.whiteSpace='pre-line'; d.appendChild(p); i.appendChild(d); }
+      var a=el('audio'); a.controls=true; a.preload='none'; a.src=o.audio; i.appendChild(a);
+      k.appendChild(i); liste.appendChild(k);
+    });
+  }
+  fetch('/mediathek/meditationen.json').then(function(r){return r.json();}).then(function(d){
+    daten=d;
+    ['Alle','Meditation','Atemübung','Mantra'].forEach(function(n){
+      var b=el('button','',n); b.type='button'; b.setAttribute('aria-pressed',n===aktiv);
+      b.onclick=function(){aktiv=n; filter.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b);}); zeigen();};
+      filter.appendChild(b);
+    });
+    zeigen();
+  });
+})();
+</script>
+</body>
+</html>
