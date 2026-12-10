@@ -120,3 +120,33 @@ footer nav{display:flex;gap:24px}
 .status a,.link{color:var(--rost);font-weight:600}
 .link{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
 .schloss{margin-top:auto;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dunst)}
+
+/* Stundenplan-Tabelle */
+.termine{border-top:0}
+.stundenplan{width:100%;border-collapse:collapse;border-top:1px solid var(--nacht)}
+.stundenplan th{text-align:left;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:14px 16px;border-bottom:1px solid var(--linie)}
+.stundenplan td{padding:18px 16px;border-bottom:1px solid var(--linie);vertical-align:middle}
+.stundenplan td.tag{font-weight:600;width:22%}
+.stundenplan td.zeit{color:var(--text-2);white-space:nowrap;width:20%}
+.stundenplan td.titel{font-family:var(--serif);font-size:21px}
+.stundenplan td.titel .marker{margin-left:12px;vertical-align:middle}
+.stundenplan td.link{text-align:right;white-space:nowrap}
+.stundenplan td.link a{font-weight:600;color:var(--rost)}
+.stundenplan tr.vorne td{background:#E8DDD0}
+.stundenplan td.wiederholt{color:transparent}
+@media (max-width:640px){
+  .stundenplan th:nth-child(4){display:none}
+  .stundenplan td{padding:14px 8px}
+  .stundenplan td.titel{font-size:17px}
+  .stundenplan td.titel .marker{display:inline-block;margin:6px 0 0}
+  .stundenplan td.link{grid-column:auto}
+  .stundenplan tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--linie)}
+  .stundenplan td{border:0}
+  .stundenplan thead{display:none}
+  .stundenplan td.tag{width:auto}.stundenplan td.zeit{width:auto;text-align:right}
+  .stundenplan td.titel{grid-column:1/-1;padding-top:0}
+  .stundenplan td.link{grid-column:1/-1;text-align:left;padding-top:0}
+  .stundenplan td.wiederholt{color:var(--text)}
+  .stundenplan td.titel .marker{margin-left:8px}
+}
+.stundenplan small.ort{display:block;font-family:var(--sans);font-size:13px;color:var(--text-2);margin-top:4px}

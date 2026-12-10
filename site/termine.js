@@ -4,16 +4,19 @@
 var LINKS = {
   zoomMorgen: 'https://us06web.zoom.us/j/88602557070?pwd=JJPc14c879mAXYdZXcTrdFxRRYodfH.1',   // Zoom-Link Stille Meditation (Mo, Di, Do, Fr 6:30)
   zoomAbend: 'https://us06web.zoom.us/j/87002107700?pwd=ACBs2lA3tLeGM5JorhGtc6KcObRjxr.1',    // Zoom-Link Abendmeditation (Mo, Do 21:30)
+  zoomFeierabend: 'https://us06web.zoom.us/j/86070959914?pwd=b2kQ04Kmm5PlQ7db8yVDOStCTfWDps.1', // Feierabendmeditation (Mi 17:30)
   mitglied: '',     // Stripe-Zahlungslink Mitgliedschaft 9 €/Monat
   spende: ''        // Stripe-Zahlungslink Spende
 };
 
 // Tage: 1 = Montag … 5 = Freitag, 6 = Samstag, 0 = Sonntag
 var MORGEN = { von: '6:30', bis: '7:00', titel: 'Stille Meditation', link: 'zoomMorgen' };
+var FEIERABEND = { von: '17:30', bis: '18:15', titel: 'Feierabendmeditation', link: 'zoomFeierabend', ort: 'Online und vor Ort im Praxisraum Achmühle, Dornbirn' };
 var ABEND  = { von: '21:30', bis: '22:00', titel: 'Abendmeditation', link: 'zoomAbend' };
 var WOCHENPLAN = {
   1: [MORGEN, ABEND],
   2: [MORGEN],
+  3: [FEIERABEND],
   4: [MORGEN, ABEND],
   5: [MORGEN]
 };
@@ -51,7 +54,7 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
           datum: TAGE[wt].slice(0, 2) + ', ' + d.getUTCDate() + '. ' + MONATE[d.getUTCMonth()],
           zeit: s.von + '–' + s.bis, von: s.von, titel: s.titel,
           link: LINKS[s.link] || '#',
-          live: i === 0 && n.min >= minuten(s.von)
+          live: i === 0 && n.min >= minuten(s.von), wt: wt
         });
       });
     }
@@ -69,27 +72,34 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     var ziel = document.getElementById('termine');
     var hinweis = document.getElementById('als-naechstes');
     if (!ziel) return;
-    var liste = naechsteTermine();
-    ziel.textContent = '';
-    liste.forEach(function (r, k) {
-      var zeile = el('div', 'termin' + (k === 0 ? ' vorne' : ''));
-      var tag = el('div', 'tag');
-      tag.appendChild(el('b', '', r.tag));
-      tag.appendChild(el('small', '', r.datum));
-      zeile.appendChild(tag);
-      zeile.appendChild(el('span', 'zeit', r.zeit));
-      var titel = el('div', 'titel', r.titel);
-      if (r.live) titel.appendChild(el('span', 'marker', 'Läuft gerade'));
-      else if (k === 0) titel.appendChild(el('span', 'marker', 'Als Nächstes'));
-      zeile.appendChild(titel);
-      var a = el('a', '', 'Mitmachen →');
-      a.href = r.link;
-      if (r.link !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
-      zeile.appendChild(a);
-      ziel.appendChild(zeile);
+    var naechster = naechsteTermine()[0];
+    var tabelle = el('table', 'stundenplan');
+    var kopf = el('tr');
+    ['Tag', 'Uhrzeit', 'Einheit', ''].forEach(function (t) { kopf.appendChild(el('th', '', t)); });
+    var thead = el('thead'); thead.appendChild(kopf); tabelle.appendChild(thead);
+    var tbody = el('tbody');
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (wt) {
+      (WOCHENPLAN[wt] || []).forEach(function (s, idx) {
+        var tr = el('tr');
+        var ist = naechster && naechster.wt === wt && naechster.von === s.von;
+        if (ist) tr.className = 'vorne';
+        tr.appendChild(el('td', idx === 0 ? 'tag' : 'tag wiederholt', TAGE[wt]));
+        tr.appendChild(el('td', 'zeit', s.von + '–' + s.bis));
+        var td = el('td', 'titel', s.titel);
+        if (ist) td.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes'));
+        if (s.ort) td.appendChild(el('small', 'ort', s.ort));
+        tr.appendChild(td);
+        var tdl = el('td', 'link'); var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
+        if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
+        tdl.appendChild(a); tr.appendChild(tdl);
+        tbody.appendChild(tr);
+      });
     });
-    if (hinweis && liste[0]) {
-      hinweis.textContent = liste[0].live ? 'Jetzt live: ' + liste[0].titel : 'Als Nächstes: ' + liste[0].tag + ', ' + liste[0].von;
+    tabelle.appendChild(tbody);
+    ziel.textContent = '';
+    ziel.appendChild(tabelle);
+    if (hinweis && naechster) {
+      hinweis.textContent = naechster.live ? 'Jetzt live: ' + naechster.titel : 'Als Nächstes: ' + naechster.tag + ', ' + naechster.von + ' Uhr';
     }
   }
 
