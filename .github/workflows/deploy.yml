@@ -71,6 +71,9 @@ jobs:
           set net:timeout 30
           mirror --reverse --delete --verbose --parallel=4 \
             --exclude-glob .well-known/ \
+            --exclude-glob .htpasswd \
+            --exclude-glob mediathek/.htaccess \
+            --exclude-glob mediathek/.htpasswd \
             site/ ./
           bye
           EOF
