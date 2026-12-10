@@ -137,9 +137,20 @@ footer nav{display:flex;gap:24px}
 .stundenplan td .marker{display:inline-block;margin-bottom:8px;font-size:11px}
 .stundenplan td a{white-space:nowrap}
 .stundenplan tbody th.zeit,.stundenplan thead th.zeit{position:sticky;left:0;background:var(--papier);z-index:1}
-.wisch{display:none;font-size:13px;color:var(--text-2);margin:0 0 8px}
+.plan-mobil{display:none}
 @media (max-width:760px){
-  .stundenplan{width:760px;min-width:760px}
-  .stundenplan thead th.zeit,.stundenplan tbody th.zeit{width:92px}
-  .wisch{display:block}
+  .plan-box{display:none}
+  .plan-mobil{display:block}
+  .tage-reiter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border-top:1px solid var(--nacht);padding-top:16px}
+  .tage-reiter button{font:inherit;font-size:15px;font-weight:600;height:48px;border:1px solid var(--linie);background:var(--papier-2);color:var(--text);cursor:pointer}
+  .tage-reiter button[aria-selected="true"]{background:var(--nacht);color:var(--papier);border-color:var(--nacht)}
+  .tag-inhalt{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .einheit-karte{background:var(--papier-2);border:1px solid #DDD2C4;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+  .einheit-karte.vorne{background:#E8DDD0;border-color:#D8C9B6}
+  .einheit-karte .kopfzeile{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .einheit-karte .uhrzeit{font-size:14px;color:var(--text-2)}
+  .einheit-karte .marker{font-size:11px}
+  .einheit-karte .einheit{font-family:var(--serif);font-size:21px}
+  .einheit-karte .ort{font-size:13px;color:var(--text-2)}
+  .einheit-karte a{margin-top:6px;font-weight:600;color:var(--rost)}
 }

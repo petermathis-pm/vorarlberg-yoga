@@ -109,9 +109,43 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     });
     tabelle.appendChild(tbody);
     var box = el('div', 'plan-box'); box.appendChild(tabelle);
+
+    // Handy: Tage als Auswahl, darunter die Einheiten des gewählten Tages
+    var mobil = el('div', 'plan-mobil');
+    var reiter = el('div', 'tage-reiter'); reiter.setAttribute('role', 'tablist'); reiter.setAttribute('aria-label', 'Wochentag');
+    var inhalt = el('div', 'tag-inhalt');
+    var gewaehlt = (naechster && tage.indexOf(naechster.wt) >= 0) ? naechster.wt : tage[0];
+    if (zeichnen.gewaehlt != null) gewaehlt = zeichnen.gewaehlt;
+    function tagZeigen(wt) {
+      zeichnen.gewaehlt = wt;
+      reiter.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(+b.dataset.wt === wt)); });
+      inhalt.textContent = '';
+      WOCHENPLAN[wt].forEach(function (s) {
+        var ist = naechster && naechster.wt === wt && naechster.von === s.von;
+        var k = el('div', 'einheit-karte' + (ist ? ' vorne' : ''));
+        var z = el('div', 'kopfzeile'); z.appendChild(el('span', 'uhrzeit', s.von + '–' + s.bis));
+        if (ist) z.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes'));
+        k.appendChild(z);
+        k.appendChild(el('span', 'einheit', s.titel));
+        if (s.ort) k.appendChild(el('small', 'ort', s.ort));
+        var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
+        if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
+        k.appendChild(a);
+        inhalt.appendChild(k);
+      });
+    }
+    tage.forEach(function (wt) {
+      var b = el('button', '', TAGE[wt].slice(0, 2)); b.type = 'button'; b.dataset.wt = wt;
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-label', TAGE[wt]);
+      b.onclick = function () { tagZeigen(wt); };
+      reiter.appendChild(b);
+    });
+    mobil.appendChild(reiter); mobil.appendChild(inhalt);
+    tagZeigen(gewaehlt);
+
     ziel.textContent = '';
-    ziel.appendChild(el('p', 'wisch', 'Zur Seite wischen für alle Tage →'));
     ziel.appendChild(box);
+    ziel.appendChild(mobil);
     if (hinweis && naechster) {
       hinweis.textContent = naechster.live ? 'Jetzt live: ' + naechster.titel : 'Als Nächstes: ' + naechster.tag + ', ' + naechster.von + ' Uhr';
     }
