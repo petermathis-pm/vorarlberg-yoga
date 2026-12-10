@@ -2,8 +2,8 @@
 // Hier werden Wochenplan und Links gepflegt.
 // ============================================================
 var LINKS = {
-  zoomMorgen: '',   // Zoom-Link Stille Meditation (Mo, Di, Do, Fr 6:30)
-  zoomAbend: '',    // Zoom-Link Abendmeditation (Mo, Do 21:30)
+  zoomMorgen: 'https://us06web.zoom.us/j/88602557070?pwd=JJPc14c879mAXYdZXcTrdFxRRYodfH.1',   // Zoom-Link Stille Meditation (Mo, Di, Do, Fr 6:30)
+  zoomAbend: 'https://us06web.zoom.us/j/87002107700?pwd=ACBs2lA3tLeGM5JorhGtc6KcObRjxr.1',    // Zoom-Link Abendmeditation (Mo, Do 21:30)
   mitglied: '',     // Stripe-Zahlungslink Mitgliedschaft 9 €/Monat
   spende: ''        // Stripe-Zahlungslink Spende
 };
