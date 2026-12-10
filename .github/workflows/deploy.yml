@@ -1,0 +1,76 @@
+# Bei jedem Push auf main: Ordner site/ per FTPS (verschlüsselt) zu All-Inkl hochladen.
+# Nötige Secrets (GitHub → Settings → Secrets and variables → Actions → Repository secrets):
+#   FTP_SERVER    z. B. w01ffac1.kasserver.com
+#   FTP_USERNAME  der eigene FTP-Benutzer für den Ordner vorarlberg-yoga
+#   FTP_PASSWORD  dessen Passwort
+
+name: Website zu All-Inkl hochladen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zugangsdaten prüfen (zeigt nur, ob sie vorhanden sind)
+        env:
+          S: ${{ secrets.FTP_SERVER }}
+          U: ${{ secrets.FTP_USERNAME }}
+          P: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          ok=1
+          [ -n "$S" ] && echo "FTP_SERVER:   vorhanden" || { echo "::error::FTP_SERVER fehlt"; ok=0; }
+          [ -n "$U" ] && echo "FTP_USERNAME: vorhanden" || { echo "::error::FTP_USERNAME fehlt"; ok=0; }
+          [ -n "$P" ] && echo "FTP_PASSWORD: vorhanden" || { echo "::error::FTP_PASSWORD fehlt"; ok=0; }
+          [ $ok = 1 ]
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Werkzeuge installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      # Dateizeiten aus der Git-Historie setzen, damit nur geänderte Dateien hochgeladen werden
+      - name: Dateizeiten wiederherstellen
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          out = subprocess.run(['git', '-c', 'core.quotepath=off', 'log', '--name-only', '--format=@%ct', '--', 'site'],
+                               capture_output=True, text=True, check=True).stdout
+          seen, ts = set(), 0
+          for line in out.splitlines():
+              if line.startswith('@'):
+                  ts = int(line[1:])
+              elif line and line not in seen:
+                  seen.add(line)
+                  if os.path.exists(line):
+                      os.utime(line, (ts, ts))
+          print(len(seen), 'Dateizeiten gesetzt')
+          PY
+
+      - name: Per FTPS hochladen
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp --env-password -u "$FTP_USERNAME" "ftp://$FTP_SERVER" <<'EOF'
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set net:max-retries 3
+          set net:timeout 30
+          mirror --reverse --delete --verbose --parallel=4 \
+            --exclude-glob .well-known/ \
+            site/ ./
+          bye
+          EOF

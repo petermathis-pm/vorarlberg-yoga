@@ -1,0 +1,97 @@
+@font-face{font-family:"Lora";src:url(/fonts/lora-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Lora";src:url(/fonts/lora-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/fonts/montserrat-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/fonts/montserrat-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(/fonts/montserrat-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+
+:root{
+  --nacht:#26303B; --nacht-2:#3A4654; --dunst:#8C6F73; --morgen:#E3A27F; --rost:#9E4F35;
+  --papier:#EFE7DD; --papier-2:#F7F2EB; --linie:#CFC3B4; --text:#26303B; --text-2:#4E5864; --hell-2:#C9BFB2;
+  --serif:"Lora",Georgia,serif; --sans:"Montserrat",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--papier);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--text)}a:hover{color:var(--rost)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0}
+p{margin:0}
+
+/* Kopf */
+.kopf{background:var(--nacht);color:var(--papier)}
+.kopf a{color:#D6CCBF;text-decoration:none}
+.kopf a:hover{color:var(--papier)}
+.leiste{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:26px 0}
+.marke{font-family:var(--serif);font-size:24px;color:var(--papier)!important}
+.marke span{color:var(--morgen)}
+.leiste nav{display:flex;flex-wrap:wrap;gap:22px;font-size:15px}
+.leiste nav .stark{color:var(--papier);font-weight:600}
+.hero{padding:72px 0 80px;max-width:760px}
+.hero h1{font-size:clamp(38px,6vw,60px);line-height:1.08;letter-spacing:-.02em}
+.hero p{margin-top:26px;font-size:19px;line-height:1.55;color:var(--hell-2);max-width:600px}
+.knopf{display:inline-block;padding:15px 26px;background:var(--morgen);color:var(--nacht)!important;text-decoration:none;font-weight:600}
+.knopf:hover{background:#EBB596}
+.hero .knopf{margin-top:32px}
+.horizont{display:flex;height:10px}
+.horizont i{display:block}
+.horizont i:nth-child(1){flex:3;background:var(--nacht-2)}
+.horizont i:nth-child(2){flex:2;background:var(--dunst)}
+.horizont i:nth-child(3){flex:1;background:var(--morgen)}
+
+section{padding:64px 0;border-top:1px solid var(--linie)}
+section.erste{border-top:0;padding-top:72px}
+.abschnitt-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:28px}
+h2{font-size:clamp(30px,4vw,40px);line-height:1.15}
+.dach{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--rost);margin-bottom:8px}
+.dach.grau{color:#6B7380}
+.leise{color:var(--text-2)}
+
+/* Termine */
+.termine{border-top:1px solid var(--nacht)}
+.termin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 32px;padding:20px 16px;margin:0 -16px;border-bottom:1px solid var(--linie)}
+.termin.vorne{background:#E8DDD0}
+.termin .tag{flex:0 0 150px;display:flex;flex-direction:column;line-height:1.35}
+.termin .tag b{font-weight:600}
+.termin .tag small{font-size:13px;color:var(--text-2)}
+.termin .zeit{flex:0 0 130px;color:var(--text-2)}
+.termin .titel{flex:1 1 240px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-family:var(--serif);font-size:22px}
+.marker{font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--nacht);color:var(--papier);padding:5px 10px}
+.termin a{font-weight:600;color:var(--rost)}
+.fussnote{margin-top:20px;font-size:15px;color:var(--text-2)}
+
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:40px}
+.punkt{border-top:3px solid var(--nacht);padding-top:18px}
+.punkt:nth-child(2){border-color:var(--dunst)}
+.punkt:nth-child(3){border-color:var(--morgen)}
+.punkt h3{font-family:var(--sans);font-size:18px;font-weight:600;margin-bottom:10px}
+.punkt p,.angebot p{color:var(--text-2)}
+.angebot h3{font-size:28px;margin-bottom:10px}
+
+.kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}
+.kachel{background:var(--papier-2);border:1px solid #DDD2C4;padding:24px;display:flex;flex-direction:column;gap:12px}
+.kachel h3{font-size:23px}
+.kachel p{font-size:15px;color:var(--text-2)}
+
+.mitglied{margin:16px 0 64px;padding:48px;background:var(--nacht);color:var(--papier);display:flex;flex-wrap:wrap;gap:32px 40px;align-items:center}
+.mitglied>div:first-child{flex:1 1 380px}
+.mitglied h2{font-size:clamp(28px,3.5vw,38px);margin-bottom:14px}
+.mitglied p{color:var(--hell-2);font-size:17px}
+.mitglied .knoepfe{flex:0 1 320px;display:flex;flex-direction:column;gap:12px}
+.mitglied .knopf{text-align:center;padding:16px}
+.knopf-rand{display:block;text-align:center;padding:15px;border:1px solid #8C97A3;color:var(--papier)!important;text-decoration:none}
+.knopf-rand:hover{border-color:var(--papier)}
+
+footer{border-top:1px solid var(--linie);padding:28px 0 48px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font-size:14px;color:var(--text-2)}
+footer nav{display:flex;gap:24px}
+
+/* Unterseiten */
+.text{max-width:720px;padding:64px 0}
+.text h1{font-size:clamp(34px,5vw,46px);margin-bottom:32px}
+.text h2{font-size:24px;margin:36px 0 10px}
+.text p,.text li{color:var(--text-2);margin-bottom:12px}
+
+@media (max-width:640px){
+  .mitglied{padding:32px 24px}
+  .termin .tag,.termin .zeit{flex-basis:auto}
+  .termin .tag{flex-direction:row;gap:10px;align-items:baseline}
+}
