@@ -12,9 +12,9 @@
       i.appendChild(el('h3', '', o.titel));
       i.appendChild(el('span', 'info', art(o) + ' · ' + Math.round(o.dauer_s / 60) + ' Min.' + (o.sprache === 'en' ? ' · Englisch' : '')));
       i.appendChild(el('p', '', o.kurz));
-      if (o.beschreibung && o.beschreibung !== o.kurz) {
-        var d = el('details'); d.appendChild(el('summary', '', 'Mehr lesen'));
-        var p = el('p', '', o.beschreibung); p.style.whiteSpace = 'pre-line'; d.appendChild(p); i.appendChild(d);
+      if (o.mehr) {
+        var d = el('details'); d.appendChild(el('summary', '', 'Mehr anzeigen'));
+        var p = el('p', '', o.mehr); p.style.whiteSpace = 'pre-line'; d.appendChild(p); i.appendChild(d);
       }
       var a = el('audio'); a.controls = true; a.preload = 'none'; a.src = '/mediathek/audio/' + o.slug + '.mp3'; i.appendChild(a);
       k.appendChild(i); liste.appendChild(k);
