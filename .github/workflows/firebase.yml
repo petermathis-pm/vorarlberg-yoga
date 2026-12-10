@@ -1,0 +1,28 @@
+# Firebase: Zugriffsregeln und Audios der Mediathek hochladen.
+# Nötiges Secret: FIREBASE_SERVICE_ACCOUNT (Inhalt der Schlüsseldatei aus Firebase → Projekteinstellungen → Dienstkonten)
+name: Firebase aktualisieren
+
+on:
+  push:
+    branches: [main]
+    paths: ['firebase/**', 'firebase.json']
+  workflow_dispatch:
+
+jobs:
+  firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zugang prüfen
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          [ -n "$SA" ] && echo "FIREBASE_SERVICE_ACCOUNT: vorhanden" || { echo "::error::FIREBASE_SERVICE_ACCOUNT fehlt"; exit 1; }
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Regeln veröffentlichen
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules,storage --project vorarlberg-gum --non-interactive
+      - name: Audios hochladen (nur geänderte)
+        run: gcloud storage rsync firebase/audio gs://vorarlberg-gum.firebasestorage.app/audio --recursive --delete-unmatched-destination-objects

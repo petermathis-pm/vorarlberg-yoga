@@ -1,0 +1,14 @@
+rules_version = '2';
+// Audios der Mediathek: nur angemeldete Mitglieder mit aktivem Abo.
+// Die Rolle "mitglied" setzt die Stripe-Erweiterung (Produkt-Metadaten firebaseRole = mitglied).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /audio/{datei} {
+      allow read: if request.auth != null && request.auth.token.stripeRole == 'mitglied';
+      allow write: if false;
+    }
+    match /{alles=**} {
+      allow read, write: if false;
+    }
+  }
+}
