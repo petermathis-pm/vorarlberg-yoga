@@ -20,7 +20,16 @@ var WOCHENPLAN = {
   4: [MORGEN, ABEND],
   5: [MORGEN]
 };
-var ANZAHL = 6; // so viele Termine stehen in der Liste
+// Ausfälle: in diesen Zeiträumen (jeweils von–bis, beide Tage inklusive) findet nichts statt
+var AUSFALL = [
+  ['2026-12-14', '2026-12-20']
+];
+
+// Sondertermine an einem bestimmten Datum (zusätzlich zum Wochenplan). bis darf leer bleiben.
+var SONDERTERMINE = [
+  { datum: '2026-12-24', von: '19:00', bis: '', titel: 'Stille Nacht Meditation und Satsang', link: 'zoomAbend' }
+];
+var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
 // ============================================================
 
 (function () {
@@ -28,6 +37,10 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
   var MONATE = ['Jän.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 
   function minuten(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+  function ende(s) { return s.bis ? minuten(s.bis) : minuten(s.von) + 60; }
+  function zeitText(s) { return s.bis ? s.von + '–' + s.bis : s.von + ' Uhr'; }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function datumKurz(d) { return d.getUTCDate() + '. ' + MONATE[d.getUTCMonth()]; }
 
   function jetztInWien() {
     try {
@@ -41,19 +54,30 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     }
   }
 
+  function faelltAus(tag) {
+    return AUSFALL.some(function (z) { return tag >= z[0] && tag <= z[1]; });
+  }
+
+  // Alle Einheiten an einem Datum (UTC-Date), nach Uhrzeit sortiert
+  function einheitenAm(d) {
+    var tag = iso(d);
+    if (faelltAus(tag)) return [];
+    var liste = (WOCHENPLAN[d.getUTCDay()] || []).slice();
+    SONDERTERMINE.forEach(function (s) { if (s.datum === tag) liste.push(s); });
+    return liste.sort(function (a, b) { return minuten(a.von) - minuten(b.von); });
+  }
+
   function naechsteTermine() {
     var n = jetztInWien(), liste = [];
-    for (var i = 0; i < 14 && liste.length < ANZAHL; i++) {
+    for (var i = 0; i < 60 && liste.length < ANZAHL; i++) {
       var d = new Date(Date.UTC(n.j, n.m - 1, n.t + i));
       var wt = d.getUTCDay();
-      (WOCHENPLAN[wt] || []).forEach(function (s) {
+      einheitenAm(d).forEach(function (s) {
         if (liste.length >= ANZAHL) return;
-        if (i === 0 && n.min >= minuten(s.bis)) return;
+        if (i === 0 && n.min >= ende(s)) return;
         liste.push({
           tag: i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE[wt],
-          datum: TAGE[wt].slice(0, 2) + ', ' + d.getUTCDate() + '. ' + MONATE[d.getUTCMonth()],
-          zeit: s.von + '–' + s.bis, von: s.von, titel: s.titel,
-          link: LINKS[s.link] || '#',
+          datum: iso(d), d: d, von: s.von, titel: s.titel,
           live: i === 0 && n.min >= minuten(s.von), wt: wt
         });
       });
@@ -68,40 +92,60 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     return e;
   }
 
+  function markerText(n) {
+    return n.live ? 'Läuft gerade' : n.tag === 'Heute' ? 'Heute' : n.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes';
+  }
+
+  function mitmachen(s) {
+    var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
+    if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
+  }
+
   function zeichnen() {
     var ziel = document.getElementById('termine');
     var hinweis = document.getElementById('als-naechstes');
     if (!ziel) return;
+    var n = jetztInWien();
     var naechster = naechsteTermine()[0];
-    var tage = [1, 2, 3, 4, 5, 6, 0].filter(function (wt) { return (WOCHENPLAN[wt] || []).length; });
+
+    // Angezeigt wird die Woche (Mo–So) mit der nächsten Einheit
+    var basis = naechster ? naechster.d : new Date(Date.UTC(n.j, n.m - 1, n.t));
+    var montag = new Date(Date.UTC(basis.getUTCFullYear(), basis.getUTCMonth(), basis.getUTCDate() - ((basis.getUTCDay() + 6) % 7)));
+    var tage = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(Date.UTC(montag.getUTCFullYear(), montag.getUTCMonth(), montag.getUTCDate() + i));
+      var e = einheitenAm(d);
+      if (e.length) tage.push({ d: d, wt: d.getUTCDay(), key: iso(d), einheiten: e });
+    }
+    function istNaechster(t, s) { return naechster && naechster.datum === t.key && naechster.von === s.von; }
+
     var zeiten = [];
-    tage.forEach(function (wt) { WOCHENPLAN[wt].forEach(function (s) {
-      var k = s.von + '–' + s.bis; if (zeiten.indexOf(k) < 0) zeiten.push(k);
+    tage.forEach(function (t) { t.einheiten.forEach(function (s) {
+      var k = zeitText(s); if (zeiten.indexOf(k) < 0) zeiten.push(k);
     }); });
-    zeiten.sort(function (x, y) { return minuten(x.split('–')[0]) - minuten(y.split('–')[0]); });
+    zeiten.sort(function (x, y) { return minuten(x.split(/[–\s]/)[0]) - minuten(y.split(/[–\s]/)[0]); });
 
     var tabelle = el('table', 'stundenplan');
     var kopf = el('tr'); kopf.appendChild(el('th', 'zeit', 'Uhrzeit'));
-    tage.forEach(function (wt) {
-      var th = el('th', '', TAGE[wt]);
-      if (naechster && naechster.wt === wt && (naechster.tag === 'Heute')) th.className = 'heute';
+    tage.forEach(function (t) {
+      var th = el('th', '', TAGE[t.wt]);
+      th.appendChild(el('small', 'datum', datumKurz(t.d)));
+      if (naechster && naechster.datum === t.key && naechster.tag === 'Heute') th.className = 'heute';
       kopf.appendChild(th);
     });
     var thead = el('thead'); thead.appendChild(kopf); tabelle.appendChild(thead);
     var tbody = el('tbody');
     zeiten.forEach(function (z) {
       var tr = el('tr'); tr.appendChild(el('th', 'zeit', z));
-      tage.forEach(function (wt) {
-        var s = (WOCHENPLAN[wt] || []).filter(function (x) { return x.von + '–' + x.bis === z; })[0];
+      tage.forEach(function (t) {
+        var s = t.einheiten.filter(function (x) { return zeitText(x) === z; })[0];
         var td = el('td');
         if (s) {
-          var ist = naechster && naechster.wt === wt && naechster.von === s.von;
-          if (ist) { td.className = 'vorne'; td.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes')); }
+          if (istNaechster(t, s)) { td.className = 'vorne'; td.appendChild(el('span', 'marker', markerText(naechster))); }
           td.appendChild(el('span', 'einheit', s.titel));
           if (s.ort) td.appendChild(el('small', 'ort', s.ort));
-          var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
-          if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
-          td.appendChild(a);
+          td.appendChild(mitmachen(s));
         }
         tr.appendChild(td);
       });
@@ -113,31 +157,34 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     // Handy: Tage als Auswahl, darunter die Einheiten des gewählten Tages
     var mobil = el('div', 'plan-mobil');
     var reiter = el('div', 'tage-reiter'); reiter.setAttribute('role', 'tablist'); reiter.setAttribute('aria-label', 'Wochentag');
+    reiter.style.gridTemplateColumns = 'repeat(' + Math.max(tage.length, 1) + ',1fr)';
     var inhalt = el('div', 'tag-inhalt');
-    var gewaehlt = (naechster && tage.indexOf(naechster.wt) >= 0) ? naechster.wt : tage[0];
-    if (zeichnen.gewaehlt != null) gewaehlt = zeichnen.gewaehlt;
-    function tagZeigen(wt) {
-      zeichnen.gewaehlt = wt;
-      reiter.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(+b.dataset.wt === wt)); });
+    var keys = tage.map(function (t) { return t.key; });
+    var gewaehlt = (naechster && keys.indexOf(naechster.datum) >= 0) ? naechster.datum : keys[0];
+    if (zeichnen.gewaehlt != null && keys.indexOf(zeichnen.gewaehlt) >= 0) gewaehlt = zeichnen.gewaehlt;
+    function tagZeigen(key) {
+      zeichnen.gewaehlt = key;
+      reiter.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tag === key)); });
       inhalt.textContent = '';
-      WOCHENPLAN[wt].forEach(function (s) {
-        var ist = naechster && naechster.wt === wt && naechster.von === s.von;
+      var t = tage[keys.indexOf(key)];
+      if (!t) return;
+      t.einheiten.forEach(function (s) {
+        var ist = istNaechster(t, s);
         var k = el('div', 'einheit-karte' + (ist ? ' vorne' : ''));
-        var z = el('div', 'kopfzeile'); z.appendChild(el('span', 'uhrzeit', s.von + '–' + s.bis));
-        if (ist) z.appendChild(el('span', 'marker', naechster.live ? 'Läuft gerade' : naechster.tag === 'Heute' ? 'Heute' : naechster.tag === 'Morgen' ? 'Morgen' : 'Als Nächstes'));
+        var z = el('div', 'kopfzeile'); z.appendChild(el('span', 'uhrzeit', zeitText(s)));
+        if (ist) z.appendChild(el('span', 'marker', markerText(naechster)));
         k.appendChild(z);
         k.appendChild(el('span', 'einheit', s.titel));
         if (s.ort) k.appendChild(el('small', 'ort', s.ort));
-        var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
-        if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
-        k.appendChild(a);
+        k.appendChild(mitmachen(s));
         inhalt.appendChild(k);
       });
     }
-    tage.forEach(function (wt) {
-      var b = el('button', '', TAGE[wt].slice(0, 2)); b.type = 'button'; b.dataset.wt = wt;
-      b.setAttribute('role', 'tab'); b.setAttribute('aria-label', TAGE[wt]);
-      b.onclick = function () { tagZeigen(wt); };
+    tage.forEach(function (t) {
+      var b = el('button', '', TAGE[t.wt].slice(0, 2)); b.type = 'button'; b.dataset.tag = t.key;
+      b.appendChild(el('small', 'datum', t.d.getUTCDate() + '.'));
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-label', TAGE[t.wt] + ', ' + datumKurz(t.d));
+      b.onclick = function () { tagZeigen(t.key); };
       reiter.appendChild(b);
     });
     mobil.appendChild(reiter); mobil.appendChild(inhalt);
@@ -146,8 +193,19 @@ var ANZAHL = 6; // so viele Termine stehen in der Liste
     ziel.textContent = '';
     ziel.appendChild(box);
     ziel.appendChild(mobil);
-    if (hinweis && naechster) {
-      hinweis.textContent = naechster.live ? 'Jetzt live: ' + naechster.titel : 'Als Nächstes: ' + naechster.tag + ', ' + naechster.von + ' Uhr';
+    if (hinweis) {
+      var text = '';
+      var heute = iso(new Date(Date.UTC(n.j, n.m - 1, n.t)));
+      var aus = AUSFALL.filter(function (z) { return heute >= z[0] && heute <= z[1]; })[0];
+      if (aus) {
+        var a = new Date(aus[0] + 'T00:00:00Z'), b2 = new Date(aus[1] + 'T00:00:00Z');
+        text = 'Vom ' + a.getUTCDate() + '. bis ' + datumKurz(b2) + ' finden keine Termine statt. ';
+      }
+      if (naechster) {
+        text += naechster.live ? 'Jetzt live: ' + naechster.titel
+          : 'Als Nächstes: ' + (naechster.tag === 'Heute' || naechster.tag === 'Morgen' ? naechster.tag : naechster.tag + ', ' + datumKurz(naechster.d)) + ', ' + naechster.von + ' Uhr';
+      }
+      hinweis.textContent = text;
     }
   }
 
