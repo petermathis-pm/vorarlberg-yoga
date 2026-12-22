@@ -1,5 +1,6 @@
 // ============================================================
-// Hier werden Wochenplan und Links gepflegt.
+// Die Termine kommen aus dem Google Kalender „vorarlberg.yoga“ (siehe kalender/termine.php).
+// Wochenplan, Ausfälle und Sondertermine hier gelten nur, wenn der Kalender nicht erreichbar ist.
 // ============================================================
 var LINKS = {
   zoomMorgen: 'https://us06web.zoom.us/j/88602557070?pwd=JJPc14c879mAXYdZXcTrdFxRRYodfH.1',   // Zoom-Link Stille Meditation (Mo, Di, Do, Fr 6:30)
@@ -37,7 +38,10 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
   var MONATE = ['Jän.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 
   function minuten(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
-  function ende(s) { return s.bis ? minuten(s.bis) : minuten(s.von) + 60; }
+  function ende(s) {
+    if (!s.bis) return minuten(s.von) + 60;
+    return minuten(s.bis) + (minuten(s.bis) < minuten(s.von) ? 1440 : 0); // geht über Mitternacht
+  }
   function zeitText(s) { return s.bis ? s.von + '–' + s.bis : s.von + ' Uhr'; }
   function iso(d) { return d.toISOString().slice(0, 10); }
   function datumKurz(d) { return d.getUTCDate() + '. ' + MONATE[d.getUTCMonth()]; }
@@ -54,6 +58,8 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     }
   }
 
+  var KALENDER = null; // Termine aus dem Google Kalender, sobald geladen
+
   function faelltAus(tag) {
     return AUSFALL.some(function (z) { return tag >= z[0] && tag <= z[1]; });
   }
@@ -62,8 +68,8 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
   function einheitenAm(d) {
     var tag = iso(d);
     if (faelltAus(tag)) return [];
-    var liste = (WOCHENPLAN[d.getUTCDay()] || []).slice();
-    SONDERTERMINE.forEach(function (s) { if (s.datum === tag) liste.push(s); });
+    var liste = KALENDER ? [] : (WOCHENPLAN[d.getUTCDay()] || []).slice();
+    (KALENDER || SONDERTERMINE).forEach(function (s) { if (s.datum === tag) liste.push(s); });
     return liste.sort(function (a, b) { return minuten(a.von) - minuten(b.von); });
   }
 
@@ -97,8 +103,9 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
   }
 
   function mitmachen(s) {
-    var a = el('a', '', 'Mitmachen →'); a.href = LINKS[s.link] || '#';
-    if (LINKS[s.link]) { a.target = '_blank'; a.rel = 'noopener'; }
+    var url = s.url || LINKS[s.link];
+    var a = el('a', '', 'Mitmachen →'); a.href = url || '#';
+    if (url) { a.target = '_blank'; a.rel = 'noopener'; }
     return a;
   }
 
@@ -118,7 +125,7 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
       var e = einheitenAm(d);
       if (e.length) tage.push({ d: d, wt: d.getUTCDay(), key: iso(d), einheiten: e });
     }
-    function istNaechster(t, s) { return naechster && naechster.datum === t.key && naechster.von === s.von; }
+    function istNaechster(t, s) { return naechster && naechster.datum === t.key && naechster.von === s.von && naechster.titel === s.titel; }
 
     var zeiten = [];
     tage.forEach(function (t) { t.einheiten.forEach(function (s) {
@@ -139,14 +146,13 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     zeiten.forEach(function (z) {
       var tr = el('tr'); tr.appendChild(el('th', 'zeit', z));
       tage.forEach(function (t) {
-        var s = t.einheiten.filter(function (x) { return zeitText(x) === z; })[0];
         var td = el('td');
-        if (s) {
+        t.einheiten.filter(function (x) { return zeitText(x) === z; }).forEach(function (s) {
           if (istNaechster(t, s)) { td.className = 'vorne'; td.appendChild(el('span', 'marker', markerText(naechster))); }
           td.appendChild(el('span', 'einheit', s.titel));
           if (s.ort) td.appendChild(el('small', 'ort', s.ort));
-          td.appendChild(mitmachen(s));
-        }
+          if (s.url || s.link) td.appendChild(mitmachen(s));
+        });
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
@@ -176,7 +182,7 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
         k.appendChild(z);
         k.appendChild(el('span', 'einheit', s.titel));
         if (s.ort) k.appendChild(el('small', 'ort', s.ort));
-        k.appendChild(mitmachen(s));
+        if (s.url || s.link) k.appendChild(mitmachen(s));
         inhalt.appendChild(k);
       });
     }
@@ -191,8 +197,12 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     tagZeigen(gewaehlt);
 
     ziel.textContent = '';
-    ziel.appendChild(box);
-    ziel.appendChild(mobil);
+    if (tage.length) {
+      ziel.appendChild(box);
+      ziel.appendChild(mobil);
+    } else {
+      ziel.appendChild(el('p', 'leise', 'Derzeit sind keine Termine eingetragen.'));
+    }
     if (hinweis) {
       var text = '';
       var heute = iso(new Date(Date.UTC(n.j, n.m - 1, n.t)));
@@ -216,7 +226,27 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     });
   }
 
-  zeichnen();
+  // Kalender laden. Dauert das zu lange oder geht es schief, erscheint der Wochenplan von oben.
+  var gestartet = false;
+  function starten() {
+    zeichnen();
+    if (!gestartet) { gestartet = true; setInterval(zeichnen, 30000); }
+  }
+  function kalenderLaden() {
+    return fetch('/kalender/termine.php')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (k) {
+        if (k && k.aktiv) { KALENDER = k.termine; AUSFALL = k.ausfall; }
+      })
+      .catch(function () {});
+  }
+
   linksSetzen();
-  setInterval(zeichnen, 30000);
+  if (window.fetch) {
+    var frist = setTimeout(starten, 2500);
+    kalenderLaden().then(function () { clearTimeout(frist); starten(); });
+    setInterval(kalenderLaden, 600000);
+  } else {
+    starten();
+  }
 })();
