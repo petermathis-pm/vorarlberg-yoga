@@ -13,7 +13,7 @@ function fehler(int $code, array $meldungen): never {
        . '<title>Antrag nicht abgeschickt – vorarlberg.yoga</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css?v=2"></head>'
        . '<body><main class="wrap"><div class="text"><h1>Dein Antrag wurde nicht abgeschickt</h1><ul>' . $punkte . '</ul>'
        . '<p>Geh im Browser einen Schritt zurück, dann sind deine Angaben meist noch da. Oder schreib uns an '
-       . '<a href="mailto:info@petermathis.at">info@petermathis.at</a>.</p></div></main></body></html>';
+       . '<a href="mailto:verein@vorarlberg.yoga">verein@vorarlberg.yoga</a>.</p></div></main></body></html>';
     exit;
 }
 
