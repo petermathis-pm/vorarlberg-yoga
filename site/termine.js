@@ -5,7 +5,7 @@ var LINKS = {
   zoomMorgen: 'https://us06web.zoom.us/j/88602557070?pwd=JJPc14c879mAXYdZXcTrdFxRRYodfH.1',   // Zoom-Link Stille Meditation (Mo, Di, Do, Fr 6:30)
   zoomAbend: 'https://us06web.zoom.us/j/87002107700?pwd=ACBs2lA3tLeGM5JorhGtc6KcObRjxr.1',    // Zoom-Link Abendmeditation (Mo, Do 21:30)
   zoomFeierabend: 'https://us06web.zoom.us/j/86070959914?pwd=b2kQ04Kmm5PlQ7db8yVDOStCTfWDps.1', // Feierabendmeditation (Mi 17:30)
-  mitglied: '',     // Stripe-Zahlungslink Mitgliedschaft 9 €/Monat
+  mitglied: '',     // Stripe-Zahlungslink Mitgliedschaft 2,90 €/Monat
   spende: ''        // Stripe-Zahlungslink Spende
 };
 
