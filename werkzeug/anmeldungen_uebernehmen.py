@@ -2,11 +2,15 @@
 """Übernimmt Online-Anträge von vorarlberg.yoga in die lokale Mitgliederliste.
 
   schluessel   einmalig: Schlüssel erzeugen, schluessel.php für die Website ausgeben
-  abholen      Anträge holen, eintragen und danach vom Server löschen
+  zugang       Eingang/abholen.curl schreiben (15 Minuten gültig)
+  eintragen    Eingang/antraege.json entschlüsseln, eintragen, Eingang/loeschen.curl schreiben
 
+Der Arbeitsbereich auf dem Mac hat kein Internet. Darum ruft Claude die Website mit
+"curl -K abholen.curl" und "curl -K loeschen.curl" in der Cloud auf und bringt nur die
+verschlüsselte Antwort zurück. Der private Schlüssel und lesbare Anträge bleiben auf dem Mac.
 Gibt nur Nummern und Anzahlen aus, keine Namen.
 """
-import argparse, base64, datetime, hashlib, json, os, re, secrets, shutil, subprocess, sys, tempfile
+import argparse, base64, datetime, json, os, re, shutil, sys, tempfile, time
 from pathlib import Path
 import openpyxl
 from cryptography.hazmat.primitives import hashes, serialization
@@ -28,26 +32,29 @@ def schluessel(ordner, ziel):
     priv = rsa.generate_private_key(public_exponent=65537, key_size=3072)
     geheim(k / "privat.pem", priv.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                                 serialization.NoEncryption()))
-    kennung = secrets.token_hex(32)
-    geheim(k / "kennung", kennung.encode())
     pub = priv.public_key().public_bytes(serialization.Encoding.PEM,
                                          serialization.PublicFormat.SubjectPublicKeyInfo).decode()
-    Path(ziel).write_text("<?php\n// Nur öffentlicher Schlüssel und Prüfsumme, darf im Repository stehen.\nreturn [\n"
-                          f"    'oeffentlich' => '{pub}',\n"
-                          f"    'kennung_sha256' => '{hashlib.sha256(kennung.encode()).hexdigest()}',\n];\n")
+    Path(ziel).write_text("<?php\n// Nur der öffentliche Schlüssel, darf im Repository stehen.\nreturn [\n"
+                          f"    'oeffentlich' => '{pub}',\n];\n")
     print("Schlüssel angelegt.")
 
 
-def anfrage(url, kennung, uebernommen=None):
-    with tempfile.NamedTemporaryFile("w") as kopf:  # Kennung nicht in der Prozessliste zeigen
-        kopf.write(f"X-GUM-Kennung: {kennung}\n"); kopf.flush()
-        cmd = ["curl", "-fsS", "-m", "60", "-H", "@" + kopf.name]
-        if uebernommen is not None:
-            cmd += ["--data-urlencode", "uebernommen=" + ",".join(uebernommen)]
-        r = subprocess.run(cmd + [url], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("Website nicht erreichbar oder Kennung falsch: " + r.stderr.strip())
-    return json.loads(r.stdout)
+def privat(ordner):
+    return serialization.load_pem_private_key((ordner / ".schluessel/privat.pem").read_bytes(), None)
+
+
+def curl_datei(ordner, url, ids=None):
+    """Aufruf mit Unterschrift als curl-Datei ablegen."""
+    zeit = str(int(time.time()))
+    liste = ",".join(ids or [])
+    text = f"{'abholen' if ids is None else 'loeschen'}|{zeit}|{liste}"
+    u = base64.b64encode(privat(ordner).sign(text.encode(), padding.PKCS1v15(), hashes.SHA256())).decode()
+    ein = ordner / "Eingang"; ein.mkdir(exist_ok=True)
+    ziel = ein / ("abholen.curl" if ids is None else "loeschen.curl")
+    ziel.write_text(f'url = "{url}"\nheader = "X-GUM-Zeit: {zeit}"\nheader = "X-GUM-Unterschrift: {u}"\n'
+                    "silent\nshow-error\nfail\nmax-time = 60\n"
+                    + (f'data = "uebernommen={liste}"\n' if ids is not None else ""))
+    print("Geschrieben:", ziel.name)
 
 
 def entschluesseln(priv, p):
@@ -102,31 +109,31 @@ def eintragen(pfad, antraege):
     if neu:
         sich = pfad.parent / "Sicherung"; sich.mkdir(exist_ok=True)
         shutil.copy2(pfad, sich / f"Mitgliederliste GUM {datetime.datetime.now():%Y-%m-%d %H%M%S}.xlsx")
-        tmp = pfad.with_name(".neu-" + pfad.name)
-        wb.save(tmp)
-        anm = {str(r[0].value or "") for r in openpyxl.load_workbook(tmp)["Mitglieder"].iter_rows(
-            min_row=5, min_col=sp["Anmerkung"], max_col=sp["Anmerkung"])}
-        if not all(a["id"] in alle_anm or any(a["id"] in x for x in anm) for a in antraege):
-            tmp.unlink(); sys.exit("Prüfung nach dem Speichern fehlgeschlagen, Liste unverändert.")
-        os.replace(tmp, pfad)
+        with tempfile.TemporaryDirectory() as d:  # erst außerhalb speichern und prüfen
+            tmp = Path(d) / "neu.xlsx"
+            wb.save(tmp)
+            anm = " ".join(str(r[0].value or "") for r in openpyxl.load_workbook(tmp)["Mitglieder"].iter_rows(
+                min_row=5, min_col=sp["Anmerkung"], max_col=sp["Anmerkung"]))
+            if not all(a["id"] in anm for a in antraege):
+                sys.exit("Prüfung nach dem Speichern fehlgeschlagen, Liste unverändert.")
+            shutil.copyfile(tmp, pfad)
     return neu, doppelt
 
 
-def abholen(ordner, url):
+def uebernehmen(ordner, url):
     pfad = ordner / LISTE
     if (ordner / ("~$" + LISTE)).exists():
         sys.exit("Die Mitgliederliste ist in Excel offen. Bitte schließen, dann noch einmal.")
-    kennung = (ordner / ".schluessel/kennung").read_text()
-    priv = serialization.load_pem_private_key((ordner / ".schluessel/privat.pem").read_bytes(), None)
+    priv = privat(ordner)
     gut, defekt = [], 0
-    for p in anfrage(url, kennung)["antraege"]:
+    for p in json.loads((ordner / "Eingang/antraege.json").read_text())["antraege"]:
         try:
             gut.append(entschluesseln(priv, p))
         except Exception:
             defekt += 1
     neu, doppelt = eintragen(pfad, gut) if gut else ([], [])
     if gut:
-        anfrage(url, kennung, [a["id"] for a in gut])
+        curl_datei(ordner, url, [a["id"] for a in gut])
     print(f"Neue Anträge: {len(neu)}" + (f" ({', '.join(neu)})" if neu else ""))
     if doppelt:
         print("E-Mail schon in der Liste, bitte prüfen:", ", ".join(doppelt))
@@ -136,9 +143,14 @@ def abholen(ordner, url):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("befehl", choices=["schluessel", "abholen"])
+    ap.add_argument("befehl", choices=["schluessel", "zugang", "eintragen"])
     ap.add_argument("ordner", type=Path, help="Ordner mit der Mitgliederliste")
     ap.add_argument("--ziel", default="schluessel.php")
     ap.add_argument("--url", default=URL)
     o = ap.parse_args()
-    schluessel(o.ordner, o.ziel) if o.befehl == "schluessel" else abholen(o.ordner, o.url)
+    if o.befehl == "schluessel":
+        schluessel(o.ordner, o.ziel)
+    elif o.befehl == "zugang":
+        curl_datei(o.ordner, o.url)
+    else:
+        uebernehmen(o.ordner, o.url)

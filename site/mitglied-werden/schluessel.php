@@ -1,5 +1,5 @@
 <?php
-// Nur öffentlicher Schlüssel und Prüfsumme, darf im Repository stehen.
+// Nur der öffentliche Schlüssel, darf im Repository stehen.
 return [
     'oeffentlich' => '-----BEGIN PUBLIC KEY-----
 MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAySV1GSjMldIghh9MeHVA
@@ -13,5 +13,4 @@ Ol7Vaujx8RT1DaK4Xrp5190HAhWIRruhVTGyFSxt3Ov1R/En9X99eWES3RJg7eY0
 RJ6FWiDYVMKPw4ZsuCOPe0NM0QqzeSKNdpRm5QroZtgpAgMBAAE=
 -----END PUBLIC KEY-----
 ',
-    'kennung_sha256' => 'f52b087314a17b87d956022520e70361837eca9b500a1d76c2761097594009ad',
 ];
