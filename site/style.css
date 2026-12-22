@@ -157,3 +157,21 @@ footer nav{display:flex;gap:24px}
 .stundenplan th small.datum{display:block;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-2);margin-top:2px}
 .stundenplan th.heute small.datum{color:var(--rost)}
 .tage-reiter button small.datum{display:block;font-size:11px;font-weight:500;line-height:1.2}
+
+/* Mitgliedsantrag */
+.antrag{margin-top:32px;display:flex;flex-direction:column;gap:22px}
+.antrag fieldset{border:0;padding:0;margin:0}
+.antrag legend,.antrag .feld label{font-weight:600;padding:0;margin-bottom:8px;display:block}
+.antrag .feld label span{font-weight:400;color:var(--text-2)}
+.antrag input:not([type=radio]):not([type=checkbox]){width:100%;height:50px;padding:0 14px;border:1px solid #8C7F6D;border-radius:0;background:#fff;color:var(--text);font:inherit}
+.antrag input:focus-visible,.antrag button:focus-visible{outline:3px solid var(--rost);outline-offset:2px}
+.antrag small{display:block;margin-top:6px;font-size:14px;color:var(--text-2)}
+.antrag .wahl{display:flex;gap:12px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.antrag .wahl input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--rost)}
+.antrag .paar{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px}
+.antrag .paar.schmal{grid-template-columns:1fr 2fr}
+.antrag .falle{position:absolute;left:-9999px}
+.antrag .knopf{align-self:flex-start;border:0;font:inherit;font-weight:600;cursor:pointer}
+.antrag .klein{font-size:14px}
+.antrag:not(:has([value=juristisch]:checked)) .nur-organisation{display:none}
+@media (max-width:640px){.antrag .paar,.antrag .paar.schmal{grid-template-columns:1fr}.antrag .knopf{align-self:stretch}}

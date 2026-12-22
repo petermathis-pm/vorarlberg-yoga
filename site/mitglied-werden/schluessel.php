@@ -1,0 +1,17 @@
+<?php
+// Nur öffentlicher Schlüssel und Prüfsumme, darf im Repository stehen.
+return [
+    'oeffentlich' => '-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAySV1GSjMldIghh9MeHVA
++0FnCZ9HvI6EcTt9+7qTojnDOrVb3IcDwrE3xISD3bO6oe2i14YU6GQKfenkpjW3
+Zq3gT/HJ7DzvEWrcILJw6mwVFtoxqMeUXtsKI44018pXKw3d8gMZ4cWlfpMfGdyf
+XDi2CA0IvEJw9SF2L1nfkBQGuGA9H2oJwrl9CXve7qoW+BtcYDR7mNwVHGb6j1Hg
+80yKnfg6nYVgZpoZRD6RVlE/2ci0HsFHaj1Dgv3+yG1xBsOWxhnyV/FFismobHQQ
+CS9AGXw+x7NIR5NavQtBLaLuEBqOQju/8jxXXUYpjjptBgXpJqX+AqWBMHisY9lj
+xFg1KCcwQaIF68fTvIEVnuhOvfMdiBcwdGGnSnGl1jynhHKq6IspYpz1a3RsuEYg
+Ol7Vaujx8RT1DaK4Xrp5190HAhWIRruhVTGyFSxt3Ov1R/En9X99eWES3RJg7eY0
+RJ6FWiDYVMKPw4ZsuCOPe0NM0QqzeSKNdpRm5QroZtgpAgMBAAE=
+-----END PUBLIC KEY-----
+',
+    'kennung_sha256' => 'f52b087314a17b87d956022520e70361837eca9b500a1d76c2761097594009ad',
+];
