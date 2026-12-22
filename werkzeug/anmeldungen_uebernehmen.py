@@ -3,6 +3,7 @@
 
   schluessel   einmalig: Schlüssel erzeugen, schluessel.php für die Website ausgeben
   zugang       Eingang/abholen.curl schreiben (15 Minuten gültig)
+  spalten      Zahlungsart, Zahlweise und Verwendungszweck in der Liste ergänzen, falls sie fehlen
   eintragen    Eingang/antraege.json entschlüsseln, eintragen, Eingang/loeschen.curl schreiben
 
 Der Arbeitsbereich auf dem Mac hat kein Internet. Darum ruft Claude die Website mit
@@ -10,9 +11,10 @@ Der Arbeitsbereich auf dem Mac hat kein Internet. Darum ruft Claude die Website 
 verschlüsselte Antwort zurück. Der private Schlüssel und lesbare Anträge bleiben auf dem Mac.
 Gibt nur Nummern und Anzahlen aus, keine Namen.
 """
-import argparse, base64, datetime, json, os, re, shutil, sys, tempfile, time
+import argparse, base64, copy, datetime, json, os, re, shutil, sys, tempfile, time
 from pathlib import Path
 import openpyxl
+from openpyxl.worksheet.datavalidation import DataValidation
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -66,9 +68,55 @@ def entschluesseln(priv, p):
     return a
 
 
+def spalten_ergaenzen(ws):
+    """Neue Spalten rechts anhängen, damit die Formeln der Liste gleich bleiben."""
+    neu = [n for n in ("Zahlungsart", "Zahlweise", "Verwendungszweck") if n not in [c.value for c in ws[4]]]
+    tel = next(c.column for c in ws[4] if c.value == "Telefon")
+    for n in neu:
+        s = max(c.column for c in ws[4] if c.value) + 1
+        for z in range(4, 505):
+            ws.cell(z, s)._style = copy.copy(ws.cell(z, tel)._style)
+        ws.cell(4, s).value = n
+        b = openpyxl.utils.get_column_letter(s)
+        ws.column_dimensions[b].width = 20
+        ws.auto_filter.ref = f"A4:{b}504"
+        auswahl = {"Zahlungsart": '"Überweisung,Karte"', "Zahlweise": '"monatlich,jährlich"'}.get(n)
+        if auswahl:
+            dv = DataValidation(type="list", formula1=auswahl, allow_blank=True)
+            dv.add(f"{b}5:{b}504")
+            ws.add_data_validation(dv)
+    return neu
+
+
+def pruefen_offen(ordner):
+    if (ordner / ("~$" + LISTE)).exists():
+        sys.exit("Die Mitgliederliste ist in Excel offen. Bitte schließen, dann noch einmal.")
+
+
+def speichern(wb, pfad, pruefung):
+    sich = pfad.parent / "Sicherung"; sich.mkdir(exist_ok=True)
+    shutil.copy2(pfad, sich / f"Mitgliederliste GUM {datetime.datetime.now():%Y-%m-%d %H%M%S}.xlsx")
+    with tempfile.TemporaryDirectory() as d:  # erst außerhalb speichern und prüfen
+        tmp = Path(d) / "neu.xlsx"
+        wb.save(tmp)
+        if not pruefung(openpyxl.load_workbook(tmp)["Mitglieder"]):
+            sys.exit("Prüfung nach dem Speichern fehlgeschlagen, Liste unverändert.")
+        shutil.copyfile(tmp, pfad)
+
+
+def spalten(ordner):
+    pruefen_offen(ordner)
+    wb = openpyxl.load_workbook(ordner / LISTE)
+    neu = spalten_ergaenzen(wb["Mitglieder"])
+    if neu:
+        speichern(wb, ordner / LISTE, lambda ws: all(n in [c.value for c in ws[4]] for n in neu))
+    print("Ergänzt:", ", ".join(neu) or "nichts, schon vorhanden")
+
+
 def eintragen(pfad, antraege):
     wb = openpyxl.load_workbook(pfad)
     ws = wb["Mitglieder"]
+    spalten_ergaenzen(ws)
     sp = {c.value: c.column for c in ws[4] if c.value}
     eingabe = [sp[n] for n in list(sp)[:list(sp).index("Endet am")]]
     zeilen = range(5, 505)
@@ -97,7 +145,9 @@ def eintragen(pfad, antraege):
         werte = {"Mitglieds-Nr.": nr, "Mitgliedsart": "außerordentlich", "Person": a["person"],
                  "Nachname / Organisation": a["organisation"] if org else a["nachname"],
                  "Vorname": "" if org else a["vorname"], "E-Mail": a["email"], "Telefon": a["telefon"],
-                 "Straße": a["strasse"], "PLZ": a["plz"], "Ort": a["ort"], "Anmerkung": anm}
+                 "Straße": a["strasse"], "PLZ": a["plz"], "Ort": a["ort"], "Anmerkung": anm,
+                 "Zahlungsart": a.get("zahlungsart", ""), "Zahlweise": a.get("zahlweise", ""),
+                 "Verwendungszweck": a.get("referenz", "")}
         for n, v in werte.items():
             if v:
                 c = ws.cell(z, sp[n]); c.value = v
@@ -107,23 +157,15 @@ def eintragen(pfad, antraege):
         ws.cell(z, sp["Antrag am"]).value = datetime.date.fromisoformat(a["antrag_am"])
         neu.append(nr)
     if neu:
-        sich = pfad.parent / "Sicherung"; sich.mkdir(exist_ok=True)
-        shutil.copy2(pfad, sich / f"Mitgliederliste GUM {datetime.datetime.now():%Y-%m-%d %H%M%S}.xlsx")
-        with tempfile.TemporaryDirectory() as d:  # erst außerhalb speichern und prüfen
-            tmp = Path(d) / "neu.xlsx"
-            wb.save(tmp)
-            anm = " ".join(str(r[0].value or "") for r in openpyxl.load_workbook(tmp)["Mitglieder"].iter_rows(
-                min_row=5, min_col=sp["Anmerkung"], max_col=sp["Anmerkung"]))
-            if not all(a["id"] in anm for a in antraege):
-                sys.exit("Prüfung nach dem Speichern fehlgeschlagen, Liste unverändert.")
-            shutil.copyfile(tmp, pfad)
+        speichern(wb, pfad, lambda w2: all(
+            any(a["id"] in str(r[0].value or "") for r in w2.iter_rows(min_row=5, min_col=sp["Anmerkung"], max_col=sp["Anmerkung"]))
+            for a in antraege))
     return neu, doppelt
 
 
 def uebernehmen(ordner, url):
     pfad = ordner / LISTE
-    if (ordner / ("~$" + LISTE)).exists():
-        sys.exit("Die Mitgliederliste ist in Excel offen. Bitte schließen, dann noch einmal.")
+    pruefen_offen(ordner)
     priv = privat(ordner)
     gut, defekt = [], 0
     for p in json.loads((ordner / "Eingang/antraege.json").read_text())["antraege"]:
@@ -143,7 +185,7 @@ def uebernehmen(ordner, url):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("befehl", choices=["schluessel", "zugang", "eintragen"])
+    ap.add_argument("befehl", choices=["schluessel", "zugang", "spalten", "eintragen"])
     ap.add_argument("ordner", type=Path, help="Ordner mit der Mitgliederliste")
     ap.add_argument("--ziel", default="schluessel.php")
     ap.add_argument("--url", default=URL)
@@ -152,5 +194,7 @@ if __name__ == "__main__":
         schluessel(o.ordner, o.ziel)
     elif o.befehl == "zugang":
         curl_datei(o.ordner, o.url)
+    elif o.befehl == "spalten":
+        spalten(o.ordner)
     else:
         uebernehmen(o.ordner, o.url)

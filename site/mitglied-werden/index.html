@@ -8,14 +8,15 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 <div class="kopf"><div class="wrap"><header class="leiste"><a class="marke" href="/">vorarlberg<span>●</span>yoga</a><nav aria-label="Hauptmenü"><a href="/#termine-abschnitt">Termine</a><a class="stark" href="/#mitglied">Mitglied werden</a></nav></header></div></div>
 <div class="horizont" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="wrap"><div class="text">
 <h1>Mitglied werden</h1>
-<p>Die Mitgliedschaft kostet 2,90 € im Monat. Damit unterstützt du den Verein und bist bei allen Live-Einheiten ohne Spende dabei.</p>
+<p>Die Mitgliedschaft kostet 2,90 € im Monat oder 29 € im Jahr. Damit unterstützt du den Verein und bist bei allen Live-Einheiten ohne Spende dabei.</p>
+<p>Du zahlst per Dauerauftrag oder Überweisung. Die Bankdaten siehst du, sobald du den Antrag abgeschickt hast.</p>
 <form class="antrag" method="post" action="/mitglied-werden/antrag.php">
 <fieldset>
 <legend>Für wen ist der Antrag?</legend>
@@ -34,6 +35,11 @@
 <div class="feld"><label for="plz">PLZ <span>(freiwillig)</span></label><input id="plz" name="plz" maxlength="12" autocomplete="postal-code"></div>
 <div class="feld"><label for="ort">Ort <span>(freiwillig)</span></label><input id="ort" name="ort" maxlength="80" autocomplete="address-level2"></div>
 </div>
+<fieldset>
+<legend>Wie möchtest du zahlen?</legend>
+<label class="wahl"><input type="radio" name="zahlweise" value="monatlich" checked> <span>Monatlich 2,90 € per Dauerauftrag</span></label>
+<label class="wahl"><input type="radio" name="zahlweise" value="jährlich"> <span>Jährlich 29 € per Überweisung</span></label>
+</fieldset>
 <div class="falle" aria-hidden="true"><label for="webseite">Bitte leer lassen</label><input id="webseite" name="webseite" tabindex="-1" autocomplete="off"></div>
 <label class="wahl"><input type="checkbox" name="antrag" value="ja" required> <span>Ich beantrage die außerordentliche Mitgliedschaft bei GUM – Verein zur Förderung von Gesundheit und mentaler Stärke.</span></label>
 <button class="knopf" type="submit">Antrag abschicken</button>

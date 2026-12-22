@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 <div class="kopf"><div class="wrap"><header class="leiste"><a class="marke" href="/">vorarlberg<span>●</span>yoga</a><nav aria-label="Hauptmenü"><a href="/#termine-abschnitt">Termine</a><a class="stark" href="/#mitglied">Mitglied werden</a></nav></header></div></div>
@@ -16,6 +16,27 @@
 <main class="wrap"><div class="text">
 <h1>Danke, dein Antrag ist da.</h1>
 <p>Der Vorstand schaut ihn sich an und meldet sich per E-Mail bei dir.</p>
+<h2>So zahlst du deinen Beitrag</h2>
+<p id="wie">Am einfachsten richtest du bei deiner Bank einen monatlichen Dauerauftrag ein. Du kannst auch jeden Monat einzeln überweisen.</p>
+<dl class="bankdaten">
+<dt>Empfänger</dt><dd>GUM - Verein zur Förderung von Gesundheit und mentaler Stärke</dd>
+<dt>IBAN</dt><dd>AT04 5800 0147 3232 7011</dd>
+<dt>Betrag</dt><dd id="betrag">2,90 € im Monat</dd>
+<dt>Verwendungszweck</dt><dd id="zweck">Mitgliedsbeitrag, dein Vor- und Nachname</dd>
+</dl>
+<p id="merken" hidden>Schreib dir die Angaben am besten gleich ab oder mach ein Foto davon. Am Verwendungszweck erkennen wir, dass die Zahlung von dir ist.</p>
+<script>
+(function () {
+  var teile = location.hash.slice(1).split(','), r = teile[0];
+  if (teile[1] === 'jahr') {
+    document.getElementById('wie').textContent = 'Überweise den Jahresbeitrag bitte einmal im Jahr.';
+    document.getElementById('betrag').textContent = '29 € im Jahr';
+  }
+  if (!/^GUM-[2-9A-HJ-NP-Z]{6}$/.test(r)) return;
+  document.getElementById('zweck').textContent = r;
+  document.getElementById('merken').hidden = false;
+})();
+</script>
 <p><a href="/">Zurück zur Startseite</a></p>
 </div>
 <footer><span>vorarlberg.yoga</span><nav><a href="/kurse/">Kurse</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a></nav></footer>

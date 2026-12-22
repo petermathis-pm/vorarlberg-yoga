@@ -175,3 +175,7 @@ footer nav{display:flex;gap:24px}
 .antrag .klein{font-size:14px}
 .antrag:not(:has([value=juristisch]:checked)) .nur-organisation{display:none}
 @media (max-width:640px){.antrag .paar,.antrag .paar.schmal{grid-template-columns:1fr}.antrag .knopf{align-self:stretch}}
+.bankdaten{margin:20px 0;padding:24px;background:var(--papier-2);border:1px solid #DDD2C4;display:grid;grid-template-columns:auto 1fr;gap:12px 24px}
+.bankdaten dt{color:var(--text-2)}
+.bankdaten dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media (max-width:640px){.bankdaten{grid-template-columns:1fr;gap:2px}.bankdaten dd{margin-bottom:12px}}
