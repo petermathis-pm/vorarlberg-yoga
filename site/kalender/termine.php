@@ -100,6 +100,9 @@ if ($alt === '' || time() - filemtime($datei) >= FRISCH_S) {
 }
 if ($alt === '') { http_response_code(503); ausgeben(['aktiv' => false]); }
 
+// Ein völlig leerer Kalender ist noch nicht eingerichtet: dann gilt der feste Wochenplan
+if (!str_contains($alt, 'BEGIN:VEVENT')) ausgeben(['aktiv' => false, 'grund' => 'leer']);
+
 try {
     $montag = new DateTimeImmutable('monday this week 00:00', new DateTimeZone(ZEITZONE));
     ausgeben(auswerten($alt, $montag, $montag->modify('+' . TAGE_VORAUS . ' days')));
