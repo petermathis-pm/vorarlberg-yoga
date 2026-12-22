@@ -7,7 +7,7 @@ require __DIR__ . '/ICal/Event.php';
 require __DIR__ . '/ICal/ICal.php';
 
 const ZEITZONE = 'Europe/Vienna';
-const TAGE_VORAUS = 70;
+const TAGE_VORAUS = 84; // 12 Wochen, passend zu WOCHEN in termine.js
 const FRISCH_S = 300;      // so lange gilt der Zwischenspeicher
 const ABSAGE = '/ausfall|fällt aus|entfällt|abgesagt|keine termine/iu';
 

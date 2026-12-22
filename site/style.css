@@ -179,3 +179,12 @@ footer nav{display:flex;gap:24px}
 .bankdaten dt{color:var(--text-2)}
 .bankdaten dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 @media (max-width:640px){.bankdaten{grid-template-columns:1fr;gap:2px}.bankdaten dd{margin-bottom:12px}}
+
+/* Stundenplan: zwischen Wochen blättern */
+.wochen{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.wochen p{margin:0;font-weight:600;text-align:center}
+.wochen button{flex:none;width:48px;height:48px;font:inherit;font-size:20px;line-height:1;border:1px solid var(--linie);background:var(--papier-2);color:var(--text);cursor:pointer}
+.wochen button:hover{border-color:var(--nacht)}
+.wochen button:focus-visible{outline:3px solid var(--rost);outline-offset:2px}
+.wochen button[aria-disabled="true"]{opacity:.35;cursor:default;border-color:var(--linie)}
+.keine-termine{border-top:1px solid var(--nacht);border-bottom:1px solid var(--linie);padding:28px 0;color:var(--text-2)}

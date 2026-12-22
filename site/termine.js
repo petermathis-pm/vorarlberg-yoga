@@ -30,6 +30,7 @@ var AUSFALL = [
 var SONDERTERMINE = [
   { datum: '2026-12-24', von: '19:00', bis: '', titel: 'Stille Nacht Meditation und Satsang', link: 'zoomAbend' }
 ];
+var WOCHEN = 12; // so viele Wochen ab der laufenden lassen sich durchblättern (Kalender: TAGE_VORAUS)
 var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
 // ============================================================
 
@@ -109,6 +110,38 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     return a;
   }
 
+  function plusTage(d, n) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n)); }
+  function montagVon(d) { return plusTage(d, -((d.getUTCDay() + 6) % 7)); }
+
+  // Knöpfe zum Blättern. Sie werden nur einmal angelegt, damit der Tastaturfokus beim Neuzeichnen bleibt.
+  var gewaehlteWoche = null; // Montag als ISO-Datum, null = Woche mit der nächsten Einheit
+  var blaettern = null;
+  function blaetternZeichnen(ziel, montag, erste, letzte, start) {
+    if (!blaettern) {
+      var leiste = el('div', 'wochen');
+      blaettern = { zurueck: el('button', '', '←'), text: el('p'), vor: el('button', '', '→') };
+      blaettern.zurueck.type = blaettern.vor.type = 'button';
+      blaettern.zurueck.setAttribute('aria-label', 'Vorige Woche');
+      blaettern.vor.setAttribute('aria-label', 'Nächste Woche');
+      blaettern.text.setAttribute('aria-live', 'polite');
+      [blaettern.zurueck, blaettern.text, blaettern.vor].forEach(function (x) { leiste.appendChild(x); });
+      ziel.parentNode.insertBefore(leiste, ziel);
+    }
+    function knopf(b, tage, aus) {
+      b.setAttribute('aria-disabled', String(aus));
+      b.onclick = aus ? null : function () {
+        var w = iso(plusTage(montag, tage));
+        gewaehlteWoche = w === iso(start) ? null : w;
+        zeichnen();
+      };
+    }
+    knopf(blaettern.zurueck, -7, montag <= erste);
+    knopf(blaettern.vor, 7, montag >= letzte);
+    var so = plusTage(montag, 6);
+    var text = (montag.getUTCMonth() === so.getUTCMonth() ? montag.getUTCDate() + '.' : datumKurz(montag)) + ' – ' + datumKurz(so) + ' ' + so.getUTCFullYear();
+    if (blaettern.text.textContent !== text) blaettern.text.textContent = text;
+  }
+
   function zeichnen() {
     var ziel = document.getElementById('termine');
     var hinweis = document.getElementById('als-naechstes');
@@ -116,12 +149,16 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
     var n = jetztInWien();
     var naechster = naechsteTermine()[0];
 
-    // Angezeigt wird die Woche (Mo–So) mit der nächsten Einheit
-    var basis = naechster ? naechster.d : new Date(Date.UTC(n.j, n.m - 1, n.t));
-    var montag = new Date(Date.UTC(basis.getUTCFullYear(), basis.getUTCMonth(), basis.getUTCDate() - ((basis.getUTCDay() + 6) % 7)));
+    // Angezeigt wird die gewählte Woche (Mo–So), am Anfang die mit der nächsten Einheit
+    var erste = montagVon(new Date(Date.UTC(n.j, n.m - 1, n.t)));
+    var letzte = plusTage(erste, 7 * (WOCHEN - 1));
+    var start = naechster ? montagVon(naechster.d) : erste;
+    var montag = gewaehlteWoche ? new Date(gewaehlteWoche + 'T00:00:00Z') : start;
+    if (montag < erste) { gewaehlteWoche = null; montag = start; }
+    blaetternZeichnen(ziel, montag, erste, letzte, start);
     var tage = [];
     for (var i = 0; i < 7; i++) {
-      var d = new Date(Date.UTC(montag.getUTCFullYear(), montag.getUTCMonth(), montag.getUTCDate() + i));
+      var d = plusTage(montag, i);
       var e = einheitenAm(d);
       if (e.length) tage.push({ d: d, wt: d.getUTCDay(), key: iso(d), einheiten: e });
     }
@@ -201,7 +238,7 @@ var ANZAHL = 6; // so viele Termine werden für „Als Nächstes“ berechnet
       ziel.appendChild(box);
       ziel.appendChild(mobil);
     } else {
-      ziel.appendChild(el('p', 'leise', 'Derzeit sind keine Termine eingetragen.'));
+      ziel.appendChild(el('p', 'keine-termine', 'In dieser Woche finden keine Termine statt.'));
     }
     if (hinweis) {
       var text = '';

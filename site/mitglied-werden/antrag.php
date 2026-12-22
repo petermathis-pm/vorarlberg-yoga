@@ -10,7 +10,7 @@ function fehler(int $code, array $meldungen): never {
     $punkte = '';
     foreach ($meldungen as $m) $punkte .= '<li>' . htmlspecialchars($m, ENT_QUOTES, 'UTF-8') . '</li>';
     echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-       . '<title>Antrag nicht abgeschickt – vorarlberg.yoga</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css?v=3"></head>'
+       . '<title>Antrag nicht abgeschickt – vorarlberg.yoga</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/style.css?v=4"></head>'
        . '<body><main class="wrap"><div class="text"><h1>Dein Antrag wurde nicht abgeschickt</h1><ul>' . $punkte . '</ul>'
        . '<p>Geh im Browser einen Schritt zurück, dann sind deine Angaben meist noch da. Oder schreib uns an '
        . '<a href="mailto:verein@vorarlberg.yoga">verein@vorarlberg.yoga</a>.</p></div></main></body></html>';
