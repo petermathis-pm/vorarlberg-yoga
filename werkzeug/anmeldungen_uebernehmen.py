@@ -9,6 +9,8 @@
 Der Arbeitsbereich auf dem Mac hat kein Internet. Darum ruft Claude die Website mit
 "curl -K abholen.curl" und "curl -K loeschen.curl" in der Cloud auf und bringt nur die
 verschlüsselte Antwort zurück. Der private Schlüssel und lesbare Anträge bleiben auf dem Mac.
+Liegt neben der Liste die Datei .vorgaben.json, werden deren Werte (Spalte: Wert) bei jedem neuen
+Mitglied eingetragen und "Aufnahme am" auf den Antragstag gesetzt. Bei doppelter E-Mail bleibt der Antrag offen.
 Gibt nur Nummern und Anzahlen aus, keine Namen.
 """
 import argparse, base64, copy, datetime, json, os, re, shutil, sys, tempfile, time
@@ -128,6 +130,8 @@ def eintragen(pfad, antraege):
     frei = [z for z in zeilen if all(ws.cell(z, s).value in (None, "") for s in eingabe)
             and not w(z, "Anmerkung")]
     neu, doppelt = [], []
+    v = pfad.parent / ".vorgaben.json"
+    vorgaben = json.loads(v.read_text()) if v.exists() else {}
     for a in antraege:
         if a["id"] in alle_anm:
             continue  # schon eingetragen, nur das Löschen am Server fehlte
@@ -154,7 +158,12 @@ def eintragen(pfad, antraege):
                 c.data_type = "s"  # Text aus dem Internet nie als Formel speichern
                 if str(v)[0] in "=+-@":
                     c.quotePrefix = True
-        ws.cell(z, sp["Antrag am"]).value = datetime.date.fromisoformat(a["antrag_am"])
+        tag = datetime.date.fromisoformat(a["antrag_am"])
+        ws.cell(z, sp["Antrag am"]).value = tag
+        if vorgaben and not gleich:
+            ws.cell(z, sp["Aufnahme am"]).value = tag
+            for n, v in vorgaben.items():
+                ws.cell(z, sp[n]).value = v
         neu.append(nr)
     if neu:
         speichern(wb, pfad, lambda w2: all(
