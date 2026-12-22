@@ -29,7 +29,7 @@
 (function () {
   var teile = location.hash.slice(1).split(','), r = teile[0];
   if (teile[1] === 'jahr') {
-    document.getElementById('wie').textContent = 'Überweise den Jahresbeitrag bitte einmal im Jahr.';
+    document.getElementById('wie').textContent = 'Überweise den Beitrag einmal im Jahr oder richte bei deiner Bank einen jährlichen Dauerauftrag ein.';
     document.getElementById('betrag').textContent = '29 € im Jahr';
   }
   if (!/^GUM-[2-9A-HJ-NP-Z]{6}$/.test(r)) return;
