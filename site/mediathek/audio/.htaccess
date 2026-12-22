@@ -1,0 +1,2 @@
+# Audios nur über audio.php (für Mitglieder), nie direkt
+Require all denied

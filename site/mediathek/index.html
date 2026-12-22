@@ -15,14 +15,23 @@
 <div class="horizont" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="wrap">
 <section class="erste">
-<p class="dach">Frei zugänglich</p>
+<p class="dach">Für Mitglieder</p>
 <h2>Mediathek</h2>
 <p class="leise" style="max-width:640px;margin-top:12px;font-size:17px">Angeleitete Meditationen, Atemübungen und Mantras zum Anhören, wann es dir passt. Kopfhörer auf, Augen zu.</p>
+<div class="anmeldung" id="anmeldung" hidden>
+<form id="login-form">
+<label for="code">Dein Mitgliedercode</label>
+<div class="zeile"><input id="code" name="code" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit" class="knopf">Freischalten</button></div>
+<p class="hinweis" id="login-hinweis" role="status">Den Code bekommst du als Mitglied vom Verein. Er bleibt auf diesem Gerät gespeichert.</p>
+</form>
+<p class="hinweis">Noch kein Mitglied? <a href="/mitglied-werden/" style="color:var(--rost);font-weight:600">Hier Mitglied werden</a>.</p>
+</div>
+<div class="status" id="status" hidden>Mediathek freigeschaltet · <button type="button" class="link" id="abmelden">Abmelden</button></div>
 <div class="filter" id="filter" aria-label="Nach Art filtern"></div>
 <div class="liste" id="liste"></div>
 </section>
 <footer><span>vorarlberg.yoga</span><nav><a href="/kurse/">Kurse</a><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a></nav></footer>
 </main>
-<script src="/mediathek/mediathek.js"></script>
+<script src="/mediathek/mediathek.js?v=2"></script>
 </body>
 </html>
